@@ -204,6 +204,57 @@ function setupSections(doc, item) {
   buttons[read(key, 0)]?.click();
   sync();
 }
+function createLessonMenu(doc, picker, buttons) {
+  const trigger = doc.createElement("button");
+  trigger.className = "lesson-picker";
+  trigger.setAttribute("aria-haspopup", "dialog");
+  trigger.innerHTML = "<span></span>" + icon("chevron-down");
+  picker.after(trigger);
+  picker.hidden = true;
+
+  const menu = doc.createElement("dialog");
+  menu.className = "lesson-menu";
+  menu.setAttribute("aria-labelledby", "menu-title");
+  const title =
+    picker.getAttribute("aria-label") === "Lesson section"
+      ? "Choose a section"
+      : "Choose a topic";
+  menu.innerHTML = `<header><strong id="menu-title">${title}</strong>
+    <button aria-label="Close">${icon("x")}</button></header><div></div>`;
+  doc.body.append(menu);
+  menu.querySelector("button").onclick = () => menu.close();
+  menu.onclick = (event) => {
+    if (event.target === menu) menu.close();
+  };
+  const list = menu.querySelector("div");
+  const options = buttons.map((button, index) => {
+    const option = doc.createElement("button");
+    option.append(
+      button.querySelector("svg").cloneNode(true),
+      picker.options[index].text,
+    );
+    option.onclick = () => {
+      menu.close();
+      button.click();
+    };
+    list.append(option);
+    return option;
+  });
+  trigger.onclick = () => {
+    menu.showModal();
+    const active = options[picker.selectedIndex];
+    active.focus({ preventScroll: true });
+    active.scrollIntoView({ block: "center" });
+  };
+  return (index) => {
+    const label = picker.options[index].text;
+    trigger.querySelector("span").textContent = label;
+    trigger.setAttribute("aria-label", title + ", " + label);
+    options.forEach((option, i) =>
+      option.setAttribute("aria-current", i === index ? "page" : "false"),
+    );
+  };
+}
 function enhanceNavigation(doc, item) {
   const buttons = Array.from(doc.querySelectorAll(".sidebar nav button"));
   const workbook = item.file === "workbook";
@@ -234,6 +285,7 @@ function enhanceNavigation(doc, item) {
   });
   picker.before(arrows[0]);
   picker.after(arrows[1]);
+  const updateMenu = createLessonMenu(doc, picker, buttons);
   const update = () => {
     const current = buttons.findIndex(
       (b) => b.getAttribute("aria-current") === "page",
@@ -242,7 +294,9 @@ function enhanceNavigation(doc, item) {
     arrows[1].disabled = current === buttons.length - 1;
     const active = buttons[current];
     if (!active) return;
-    if (workbook && frame?.contentDocument === doc) remember(active.dataset.nav);
+    updateMenu(current);
+    if (workbook && frame?.contentDocument === doc)
+      remember(active.dataset.nav);
     const sidebar = doc.querySelector(".sidebar");
     if (
       sidebar.clientHeight &&
