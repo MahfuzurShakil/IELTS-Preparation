@@ -12,8 +12,7 @@
   html {
     scroll-behavior: auto;
   }
-  .sidebar nav button[aria-current="page"],
-  .mobile-controls button {
+  .sidebar nav button[aria-current="page"] {
     background: #6249cc !important;
     box-shadow: none !important;
   }
@@ -66,6 +65,133 @@
   .main {
     min-width: 0;
   }
+  .main .hero {
+    border: 0;
+    background: linear-gradient(115deg, #4333aa, #6551db);
+    padding: clamp(20px, 2.3vw, 32px);
+    border-radius: 18px;
+    margin-bottom: 16px;
+  }
+  .main .hero .eyebrow {
+    color: #e1dcff;
+    letter-spacing: 1.3px;
+    line-height: 1.45;
+  }
+  .main .hero h1 {
+    font-size: clamp(32px, 3.1vw, 46px);
+    margin: 8px 0;
+    line-height: 1.13;
+  }
+  .hero h1 br {
+    display: none;
+  }
+  .main .hero h1 em {
+    display: inline;
+    color: #ffe1a7;
+    font-style: normal;
+  }
+  .hero h1 em::before {
+    content: " ";
+  }
+  .main .hero p,
+  .main .hero .hero-sub {
+    max-width: 78ch;
+    margin: 6px 0;
+    line-height: 1.6 !important;
+  }
+  .main .hero .hero-sub {
+    color: #eceaff;
+    font-size: 15px;
+  }
+  .main .hero .nav-go {
+    background: white;
+    color: #4531ad;
+    border: 0;
+    padding: 10px 17px;
+    margin-top: 10px;
+    min-height: 44px;
+    font-size: 15px;
+  }
+  .main .hero .nav-go:hover {
+    background: #edeaff;
+  }
+  .main .stats {
+    border-radius: 14px;
+    overflow: hidden;
+    margin: 16px 0 26px;
+  }
+  .main .stats div {
+    padding: 12px 6px;
+  }
+  .main .stats strong {
+    font:
+      700 26px DM,
+      sans-serif;
+  }
+  .sidebar svg,
+  .mobile-controls svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+  .sidebar {
+    padding: 18px 12px;
+    scrollbar-width: thin;
+    scrollbar-color: #69658c transparent;
+  }
+  .sidebar nav {
+    gap: 3px;
+  }
+  .sidebar nav button {
+    position: relative;
+    padding: 10px 10px 10px 40px;
+    min-height: 44px;
+    border-radius: 10px;
+    line-height: 1.45;
+    font-weight: 500;
+    color: #ebeafc;
+  }
+  .sidebar nav svg {
+    position: absolute;
+    left: 12px;
+    top: 13px;
+    color: #b8b3e9;
+  }
+  .sidebar nav button:hover {
+    background: #39345d;
+  }
+  .sidebar nav button[aria-current="page"] svg {
+    color: white;
+  }
+  .sidebar nav button small {
+    color: #d5d2ea;
+    font-size: 12px;
+    margin-top: 3px;
+  }
+  .sidebar .bottom button {
+    border-color: #605c83;
+    border-radius: 8px;
+    color: white;
+  }
+  .sidebar .bottom button:hover {
+    background: #423b73;
+  }
+  .sidebar .progress-block {
+    border-color: #504c72;
+  }
+  .sidebar .bar {
+    background: #504c72;
+  }
+  .sidebar .bar i {
+    background: #b9adff;
+  }
+  .sidebar .step {
+    display: none;
+  }
   .sidebar,
   .mobile-bar {
     background: #282348 !important;
@@ -87,8 +213,12 @@
   @media (max-width: 850px) {
     .sidebar:has(.section-picker) {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
-      gap: 10px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      max-height: 65dvh;
+      grid-template-columns: 44px minmax(0, 1fr) 44px 44px;
+      gap: 6px;
     }
     .sidebar .section-picker,
     .sidebar .tool-toggle {
@@ -102,9 +232,59 @@
       background: white;
       color: #242044;
     }
-    .sidebar .tool-toggle {
+    .sidebar .tool-toggle,
+    .sidebar .step,
+    .mobile-controls button {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      border: 0;
       color: white;
-      background: #6249cc;
+      background: #413b6b;
+      border-radius: 9px;
+    }
+    .sidebar .step:disabled,
+    .mobile-controls .step:disabled {
+      opacity: 0.4;
+    }
+    .mobile-controls {
+      margin: 0;
+      gap: 6px;
+    }
+    .mobile-controls select,
+    .sidebar .section-picker {
+      border: none;
+      border-radius: 9px;
+      background: white;
+      color: #252246;
+      padding: 0 6px;
+      text-overflow: ellipsis;
+      min-width: 0;
+    }
+    .mobile-bar,
+    .sidebar:has(.section-picker) {
+      padding: 8px !important;
+    }
+    .mobile-progress {
+      margin: 4px 0 0 3px;
+      color: #d4cffd;
+    }
+    .main .hero {
+      padding: 18px;
+    }
+    .main .hero .eyebrow {
+      font-size: 10px;
+    }
+    .main .hero .hero-sub {
+      display: none;
+    }
+    .main .hero h1 {
+      font-size: clamp(24px, 6vw, 32px) !important;
+    }
+    .main .hero p {
+      font-size: calc(0.96rem * var(--scale, 1)) !important;
     }
     .sidebar:has(.section-picker) nav,
     .sidebar:has([aria-expanded="false"]) :is(.bottom, .progress-block) {

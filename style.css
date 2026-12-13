@@ -420,9 +420,25 @@ dialog button {
 }
 .reading .top {
   height: 58px;
+  width: 100%;
+  padding: 0 clamp(16px, 2vw, 36px);
+  gap: 20px;
 }
 .reading .logo {
-  display: none;
+  font-size: 21px;
+  padding-left: 20px;
+  border-left: 1px solid var(--line);
+}
+.reading .logo span {
+  width: 32px;
+  height: 32px;
+}
+#back {
+  order: -1;
+  min-height: 44px;
+}
+.reading .tools {
+  margin-left: auto;
 }
 iframe {
   display: block;
@@ -446,6 +462,25 @@ iframe {
   }
 }
 @media (max-width: 760px) {
+  .reading .top {
+    padding: 0 10px;
+    gap: 10px;
+  }
+  .reading .logo {
+    padding-left: 10px;
+    font-size: 18px;
+    gap: 6px;
+  }
+  .reading .tools,
+  #back {
+    gap: 2px;
+    font-size: 14px;
+  }
+  @media (max-width: 365px) {
+    .reading .logo span {
+      display: none;
+    }
+  }
   .top {
     height: 62px;
   }

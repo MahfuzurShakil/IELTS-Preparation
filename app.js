@@ -1,6 +1,6 @@
 const $ = (selector) => document.querySelector(selector);
 const icon = (name) =>
-  `<svg aria-hidden="true"><use href="assets/icons.svg#${name}"/></svg>`;
+  `<svg aria-hidden="true"><use href="/assets/icons.svg#${name}"/></svg>`;
 document
   .querySelectorAll("[data-icon]")
   .forEach((el) => el.insertAdjacentHTML("afterbegin", icon(el.dataset.icon)));
@@ -12,6 +12,12 @@ const guides = catalog.slice(0, 3),
   topics = catalog.slice(3, -1),
   groups = [topics, guides, catalog.slice(-1)];
 const find = (id) => catalog.find((item) => item.id === id);
+const roadmap = {
+  id: "overview",
+  file: "workbook",
+  title: "Overview & roadmap",
+};
+const lesson = (id) => (id === roadmap.id ? roadmap : find(id));
 let tab = 0,
   page,
   frame;
@@ -110,7 +116,7 @@ function render() {
         ? "Tap the bookmark on a topic or guide to save it here."
         : "Check off an activity in a lesson to see your progress here.";
 }
-function select(index) {
+function select(index, query = "") {
   tab = index;
   Array.from($("#tabs").children).forEach((button, i) =>
     button.setAttribute("aria-pressed", i === tab),
@@ -119,7 +125,7 @@ function select(index) {
     page === "library"
       ? ["Search topics...", "Search guides...", "Search practice..."][tab]
       : "Search...";
-  $("input").value = "";
+  $("input").value = query;
   render();
 }
 Array.from($("#tabs").children).forEach(
@@ -165,6 +171,61 @@ function setupSections(doc, item) {
   buttons[read(key, 0)]?.click();
   sync();
 }
+function enhanceNavigation(doc, item) {
+  const buttons = Array.from(doc.querySelectorAll(".sidebar nav button"));
+  const workbook = item.file === "workbook";
+  const picker = doc.querySelector("#mobile-topic, .section-picker");
+  const tools = doc.querySelector("#mobile-tools, .tool-toggle");
+  tools.setAttribute("aria-label", "Lesson tools");
+  tools.innerHTML = icon("settings-2");
+  buttons.forEach((button, index) => {
+    const topic = find(button.dataset.nav);
+    const symbol = topic
+      ? names[catalog.indexOf(topic)]
+      : ["book-open", "mic", "messages-square", "list-checks", "target"][
+          index
+        ] || "layers";
+    button.insertAdjacentHTML("afterbegin", icon(symbol));
+  });
+  const arrows = [-1, 1].map((step) => {
+    const arrow = doc.createElement("button");
+    arrow.className = "step";
+    arrow.innerHTML = icon(step === 1 ? "arrow-right" : "arrow-left");
+    arrow.setAttribute(
+      "aria-label",
+      (step === 1 ? "Next" : "Previous") + (workbook ? " topic" : " section"),
+    );
+    arrow.onclick = () => buttons[picker.selectedIndex + step]?.click();
+    return arrow;
+  });
+  picker.before(arrows[0]);
+  picker.after(arrows[1]);
+  const update = () => {
+    const current = buttons.findIndex(
+      (b) => b.getAttribute("aria-current") === "page",
+    );
+    arrows[0].disabled = current <= 0;
+    arrows[1].disabled = current === buttons.length - 1;
+    const active = buttons[current];
+    if (!active) return;
+    if (workbook) remember(active.dataset.nav);
+    const sidebar = doc.querySelector(".sidebar");
+    if (
+      sidebar.clientHeight &&
+      active.offsetTop + active.offsetHeight >
+        sidebar.scrollTop + sidebar.clientHeight
+    )
+      sidebar.scrollTop = active.offsetTop - sidebar.clientHeight / 2;
+    if (active.offsetTop < sidebar.scrollTop)
+      sidebar.scrollTop = active.offsetTop;
+  };
+  new MutationObserver(update).observe(doc.querySelector(".sidebar nav"), {
+    subtree: true,
+    attributes: true,
+    attributeFilter: ["aria-current"],
+  });
+  update();
+}
 function openLesson(item) {
   save("last", item.id);
   frame = document.createElement("iframe");
@@ -174,14 +235,8 @@ function openLesson(item) {
     const doc = frame.contentDocument;
     if (item.file === "workbook") {
       frame.contentWindow.show(item.id);
-      doc.addEventListener("click", (event) => {
-        const id = event.target.closest("[data-nav]")?.dataset.nav;
-        if (find(id)) remember(id);
-      });
-      doc.querySelector("#mobile-topic").addEventListener("change", (event) => {
-        if (find(event.target.value)) remember(event.target.value);
-      });
     } else setupSections(doc, item);
+    enhanceNavigation(doc, item);
     frame.contentWindow.scrollTo({ top: 0, behavior: "instant" });
   };
   frame.src = "lessons/" + item.file + ".html";
@@ -190,13 +245,17 @@ function openLesson(item) {
 function remember(id) {
   save("last", id);
   history.replaceState(null, "", "#" + id);
-  document.title = find(id).title + " · FluentPath";
+  document.title = lesson(id).title + " · FluentPath";
 }
 $("#back").onclick = () => (location.hash = page);
+let returnPosition = 0;
+history.scrollRestoration = "manual";
 function route() {
-  window.scrollTo(0, 0);
   const id = location.hash.slice(1),
-    item = find(id);
+    item = lesson(id);
+  const returning = frame && (id || "library") === page;
+  if (item && !frame) returnPosition = window.scrollY;
+  window.scrollTo(0, 0);
   $("#reader").replaceChildren();
   frame = null;
   document.body.classList.toggle("reading", !!item);
@@ -223,11 +282,12 @@ function route() {
     $("#summary").innerHTML =
       `<h1>Your progress</h1><p>${done} of ${total} activities completed on this browser</p><progress value="${done}" max="${total}"></progress>`;
   } else $("#summary").innerHTML = "<h1>Saved</h1>";
-  const last = find(read("last", ""));
+  const last = lesson(read("last", ""));
   $("#start").href = "#" + (last || topics[0]).id;
   $("#start").innerHTML =
     (last ? "Continue learning" : "Start learning") + icon("arrow-right");
-  select(tab);
+  select(tab, returning ? $("input").value : "");
+  if (returning) window.scrollTo(0, returnPosition);
 }
 window.onhashchange = route;
 route();
@@ -262,7 +322,7 @@ file.onchange = async () => {
         key === "saved"
           ? !Array.isArray(value)
           : key === "last"
-            ? !find(value)
+            ? !lesson(value)
             : !value || typeof value !== "object" || Array.isArray(value)
       )
         throw Error();
