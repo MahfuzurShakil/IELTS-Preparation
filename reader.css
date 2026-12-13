@@ -192,6 +192,9 @@
   .sidebar .step {
     display: none;
   }
+  .sidebar .mobile-progress {
+    display: none;
+  }
   .sidebar,
   .mobile-bar {
     background: #282348 !important;
@@ -340,8 +343,15 @@
       padding: 8px !important;
     }
     .mobile-progress {
+      line-height: 14px;
       margin: 4px 0 0 3px;
       color: #d4cffd;
+    }
+    .sidebar .mobile-progress {
+      display: block;
+      grid-column: 1/-1;
+      font-size: 11px;
+      margin-top: -2px;
     }
     .main .hero {
       padding: 18px;

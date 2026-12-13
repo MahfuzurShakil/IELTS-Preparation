@@ -492,6 +492,18 @@ dialog button {
 .reading .tools {
   margin-left: auto;
 }
+#reader {
+  position: relative;
+  height: calc(100dvh - 59px);
+}
+#reader .preparing {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+}
+#reader:has(.preparing) iframe {
+  pointer-events: none;
+}
 iframe {
   display: block;
   width: 100%;

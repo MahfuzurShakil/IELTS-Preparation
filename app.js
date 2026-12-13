@@ -52,11 +52,12 @@ function preferences() {
   Array.from($("#sizes").children).forEach((b, i) =>
     b.setAttribute("aria-pressed", size === i),
   );
-  const doc = frame?.contentDocument;
-  if (doc?.body) {
-    doc.documentElement.classList.toggle("dark", dark);
-    doc.documentElement.style.setProperty("--scale", [1, 1.13, 1.25][size]);
-  }
+  document.querySelectorAll("#reader iframe").forEach((reader) => {
+    const root = reader.contentDocument?.documentElement;
+    if (!root) return;
+    root.classList.toggle("dark", dark);
+    root.style.setProperty("--scale", [1, 1.13, 1.25][size]);
+  });
 }
 $("#theme").onclick = () => {
   save("dark", !read("dark", false));
@@ -159,6 +160,15 @@ function setupSections(doc, item) {
     });
     picker.value = item.id;
     picker.onchange = () => (location.hash = picker.value);
+    const progress = doc.createElement("div");
+    progress.className = "mobile-progress";
+    sidebar.prepend(progress);
+    const counter = doc.querySelector("#progressText");
+    const syncProgress = () => {
+      progress.textContent = counter.textContent + " activities completed";
+    };
+    new MutationObserver(syncProgress).observe(counter, { childList: true });
+    syncProgress();
   } else {
     buttons.forEach((button, i) =>
       picker.add(new Option(button.firstChild.textContent, i)),
@@ -232,7 +242,7 @@ function enhanceNavigation(doc, item) {
     arrows[1].disabled = current === buttons.length - 1;
     const active = buttons[current];
     if (!active) return;
-    if (workbook) remember(active.dataset.nav);
+    if (workbook && frame?.contentDocument === doc) remember(active.dataset.nav);
     const sidebar = doc.querySelector(".sidebar");
     if (
       sidebar.clientHeight &&
@@ -251,20 +261,32 @@ function enhanceNavigation(doc, item) {
   update();
 }
 function openLesson(item) {
-  save("last", item.id);
-  frame = document.createElement("iframe");
-  frame.title = item.title;
-  frame.onload = () => {
+  // Keep the current lesson painted until the new document has its final layout.
+  const next = document.createElement("iframe");
+  next.className = "preparing";
+  next.title = item.title;
+  next.onload = async () => {
+    if (!next.isConnected) return;
     preferences();
-    const doc = frame.contentDocument;
+    const doc = next.contentDocument;
     if (item.file === "workbook") {
-      frame.contentWindow.show(item.id);
+      next.contentWindow.show(item.id);
     } else setupSections(doc, item);
     enhanceNavigation(doc, item);
-    frame.contentWindow.scrollTo({ top: 0, behavior: "instant" });
+    next.contentWindow.scrollTo({ top: 0, behavior: "instant" });
+    await new Promise(requestAnimationFrame);
+    if (!next.isConnected) return;
+    await doc.fonts.ready;
+    requestAnimationFrame(() => {
+      if (!next.isConnected) return;
+      if (frame !== next) frame?.remove();
+      next.classList.remove("preparing");
+      frame = next;
+      save("last", item.id);
+    });
   };
-  frame.src = "lessons/" + item.file + ".html";
-  $("#reader").append(frame);
+  next.src = "lessons/" + item.file + ".html";
+  $("#reader").append(next);
 }
 function remember(id) {
   save("last", id);
@@ -279,8 +301,11 @@ function route() {
   const returning = frame && (id || "library") === page;
   if (item && !frame) returnPosition = window.scrollY;
   window.scrollTo(0, 0);
-  $("#reader").replaceChildren();
-  frame = null;
+  $("#reader .preparing")?.remove();
+  if (!item) {
+    frame?.remove();
+    frame = null;
+  }
   document.body.classList.toggle("reading", !!item);
   $("#reader").hidden = $("#course").hidden = !item;
   $("main").hidden = $("nav").hidden = !!item;
