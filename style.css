@@ -63,7 +63,7 @@ label,
 .category span,
 .label,
 .meter,
-.bar {
+:is(.bar, .libraryBar) {
   display: flex;
   align-items: center;
   gap: 9px;
@@ -139,7 +139,7 @@ nav {
   height: 100%;
 }
 nav a,
-#tabs button {
+:is(#tabs button, .libraryTabs a) {
   font-weight: 600;
   font-size: 15px;
   color: var(--muted);
@@ -147,7 +147,8 @@ nav a,
   position: relative;
 }
 .active:after,
-#tabs [aria-pressed="true"]:after {
+#tabs [aria-pressed="true"]:after,
+.libraryTabs [aria-current="page"]:after {
   content: "";
   position: absolute;
   bottom: -1px;
@@ -241,22 +242,22 @@ b {
 .primary:hover {
   background: #5335cb;
 }
-.bar {
+:is(.bar, .libraryBar) {
   justify-content: space-between;
   border-bottom: 1px solid var(--line);
   margin-bottom: 24px;
   min-height: 65px;
 }
-#tabs {
+:is(#tabs, .libraryTabs) {
   height: 65px;
   display: flex;
   gap: 32px;
 }
-#tabs button {
+:is(#tabs button, .libraryTabs a) {
   font-size: 17px;
 }
-#tabs button[aria-pressed="true"],
-#tabs button:hover {
+:is(#tabs button, .libraryTabs a)[aria-pressed="true"],
+:is(#tabs button, .libraryTabs a):hover {
   color: var(--accent);
 }
 label {
@@ -276,7 +277,7 @@ input {
   width: 205px;
   color: var(--text);
 }
-#cards {
+:is(#cards, .libraryGrid) {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 20px;
@@ -511,7 +512,7 @@ iframe {
   border: 0;
 }
 @media (max-width: 940px) {
-  #cards {
+  :is(#cards, .libraryGrid) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   nav {
@@ -618,7 +619,7 @@ iframe {
     padding: 11px 15px;
     gap: 10px;
   }
-  .bar {
+  :is(.bar, .libraryBar) {
     flex-direction: column-reverse;
     align-items: stretch;
     gap: 0;
@@ -632,15 +633,15 @@ iframe {
     width: 100%;
     font-size: 16px;
   }
-  #tabs {
+  :is(#tabs, .libraryTabs) {
     height: 55px;
     gap: 0;
     justify-content: space-between;
   }
-  #tabs button {
+  :is(#tabs button, .libraryTabs a) {
     font-size: 14px;
   }
-  #cards {
+  :is(#cards, .libraryGrid) {
     gap: 12px;
     padding-bottom: 100px;
   }
@@ -668,7 +669,7 @@ iframe {
   }
 }
 @media (max-width: 590px) {
-  #cards {
+  :is(#cards, .libraryGrid) {
     grid-template-columns: 1fr;
   }
   .hero img {
@@ -683,7 +684,7 @@ iframe {
   .hero p {
     font-size: 11px;
   }
-  #tabs button {
+  :is(#tabs button, .libraryTabs a) {
     font-size: 12px;
   }
   .hero img {

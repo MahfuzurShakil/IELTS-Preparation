@@ -877,3 +877,27 @@ const catalog = [
     ],
   },
 ];
+
+// Different speaking tasks share media and reflection controls, but not lesson shapes.
+/**
+ * @typedef {{id:string, module:string, section:string, heading:string, title:string,
+ * prompts:string[], hints:string[], follow:string[], diagnostic?:string[]}} CueCard
+ * @typedef {{question:string, reasoning:"opinion"|"cause-effect"|"comparison"|"trade-offs",
+ * followUps:string[], vocabulary:string[], speakingSeconds?:number}} DiscussionQuestion
+ * @typedef {{id:string, theme:string, questions:DiscussionQuestion[]}} Discussion
+ */
+const speakingParts = {
+  part1: { kind: "interview", lessons: catalog, sessionSeconds: 270 },
+  part2: {
+    kind: "long-turn",
+    preparationSeconds: 60,
+    speakingSeconds: 120,
+    /** @returns {Promise<CueCard[]>} */
+    loadCards: () => p2.load("part2-cards"),
+  },
+  part3: {
+    kind: "discussion",
+    /** @type {Discussion[]} */
+    discussions: [],
+  },
+};

@@ -8,7 +8,7 @@ const names =
   "layers list-checks messages-square briefcase-business building-2 house headphones clock-3 users-round cooking-pot plane car laptop dumbbell shopping-bag cloud-sun gift graduation-cap baby camera target shuffle".split(
     " ",
   );
-const guides = catalog.slice(0, 3),
+const guides = speakingParts.part1.lessons.slice(0, 3),
   topics = catalog.slice(3, -1),
   groups = [topics, guides, catalog.slice(-1)];
 const find = (id) => catalog.find((item) => item.id === id);
@@ -34,6 +34,32 @@ try {
   };
   alert("Storage unavailable. Export your progress before leaving this page.");
 }
+const legacyKeys = [
+  ...new Set([...catalog.map((i) => i.key), "saved", "last"]),
+];
+const keys = [
+  ...legacyKeys,
+  "part2",
+  ...catalog.map((i) => "section-" + i.id),
+  "size",
+  "spacing",
+  "dark",
+  "sepia",
+  "recent",
+  "words",
+  "errors",
+  "keywords",
+  "activity",
+  "plan",
+  "attempts",
+  "sessions",
+];
+const wordIds = new Set(
+  catalog.flatMap((i) => i.checks.filter(isWordKey).map((k) => i.id + "/" + k)),
+);
+part2Keys.words.forEach((id) => wordIds.add(id));
+const baseStorage = notebookStorage;
+protectStorage(baseStorage);
 function read(key, fallback) {
   try {
     return JSON.parse(notebookStorage.getItem(key)) ?? fallback;
@@ -42,13 +68,27 @@ function read(key, fallback) {
   }
 }
 function save(key, value) {
-  notebookStorage.setItem(key, JSON.stringify(value));
+  try {
+    notebookStorage.setItem(key, JSON.stringify(value));
+  } catch (error) {
+    alert("Could not save. Export your progress and check device storage.");
+    throw error;
+  }
 }
 function preferences() {
   const dark = read("dark", false);
+  const sepia = read("sepia", false) && !dark;
+  document.body.classList.toggle("sepia", sepia);
+  $("#palette").selectedIndex = dark ? 2 : sepia ? 1 : 0;
+  $("#spacing").selectedIndex = read("spacing", 0);
   document.body.classList.toggle("dark", dark);
   $("#theme").innerHTML = icon(dark ? "sun" : "moon");
   const size = read("size", 0);
+  document.body.style.setProperty("--p2-size", [1, 1.13, 1.25][size] + "rem");
+  document.body.style.setProperty(
+    "--p2-leading",
+    [1.8, 1.55, 2.1][read("spacing", 0)],
+  );
   Array.from($("#sizes").children).forEach((b, i) =>
     b.setAttribute("aria-pressed", size === i),
   );
@@ -56,10 +96,13 @@ function preferences() {
     const root = reader.contentDocument?.documentElement;
     if (!root) return;
     root.classList.toggle("dark", dark);
+    root.classList.toggle("sepia", sepia);
+    root.style.setProperty("--leading", [1.8, 1.55, 2.1][read("spacing", 0)]);
     root.style.setProperty("--scale", [1, 1.13, 1.25][size]);
   });
 }
 $("#theme").onclick = () => {
+  save("sepia", false);
   save("dark", !read("dark", false));
   preferences();
 };
@@ -83,7 +126,7 @@ function render() {
   if (page === "saved")
     items = catalog.filter((item) => saved.includes(item.id));
   if (page === "progress") items = catalog.filter((item) => count(item) > 0);
-  const query = $("input").value.trim().toLowerCase();
+  const query = $(".bar input").value.trim().toLowerCase();
   items = items.filter((item) => item.title.toLowerCase().includes(query));
   $("#cards").replaceChildren();
   for (const item of items) {
@@ -122,17 +165,17 @@ function select(index, query = "") {
   Array.from($("#tabs").children).forEach((button, i) =>
     button.setAttribute("aria-pressed", i === tab),
   );
-  $("input").placeholder =
+  $(".bar input").placeholder =
     page === "part1"
       ? ["Search topics...", "Search guides...", "Search practice..."][tab]
       : "Search...";
-  $("input").value = query;
+  $(".bar input").value = query;
   render();
 }
 Array.from($("#tabs").children).forEach(
   (b, i) => (b.onclick = () => select(i)),
 );
-$("input").oninput = render;
+$(".bar input").oninput = render;
 function setupSections(doc, item) {
   const sidebar = doc.querySelector(".sidebar");
   const nav = sidebar.querySelector("nav");
@@ -336,7 +379,7 @@ function openLesson(item) {
       if (frame !== next) frame?.remove();
       next.classList.remove("preparing");
       frame = next;
-      save("last", item.id);
+      watchReading(next, item);
     });
   };
   next.src = "lessons/" + item.file + ".html";
@@ -352,6 +395,8 @@ history.scrollRestoration = "manual";
 function route() {
   const id = location.hash.slice(1),
     item = lesson(id);
+  leaveStudy();
+  byId("part2Saved").hidden = true;
   const returning = frame && (id || "library") === page;
   if (item && !frame) returnPosition = window.scrollY;
   window.scrollTo(0, 0);
@@ -368,6 +413,10 @@ function route() {
   if (item) {
     page ??= "part1";
     openLesson(item);
+    return;
+  }
+  if (studyRoute(id)) {
+    page = id;
     return;
   }
   page = ["saved", "progress", "part1"].includes(id) ? id : "library";
@@ -397,24 +446,27 @@ function route() {
   $("#start").innerHTML =
     (last ? "Continue learning" : home ? "Explore Part 1" : "Start learning") +
     icon("arrow-right");
+  $("#recent").hidden = !home;
+  showResume(home, last);
+  p2.home(home, page);
+  if (home || page === "progress") dashboard(!home);
   if (home) return;
   if (part && !returning) tab = 0;
-  select(tab, returning ? $("input").value : "");
+  select(tab, returning ? $(".bar input").value : "");
   if (returning) window.scrollTo(0, returnPosition);
 }
 window.onhashchange = route;
 route();
-const keys = [...new Set([...catalog.map((i) => i.key), "saved", "last"])];
 $("#backup").onclick = () => {
   const saved = Object.fromEntries(
     keys.filter((k) => read(k, null) !== null).map((k) => [k, read(k, null)]),
   );
+  saved.saved ??= [];
   const a = document.createElement("a");
   a.href = URL.createObjectURL(
-    new Blob(
-      [JSON.stringify({ format: "speaking-notebook-all-in-one-v1", saved })],
-      { type: "application/json" },
-    ),
+    new Blob([JSON.stringify({ format: backupFormat, saved })], {
+      type: "application/json",
+    }),
   );
   a.download = "FluentPath.json";
   a.click();
@@ -424,34 +476,12 @@ const file = $("[type=file]");
 $("#restore").onclick = () => file.click();
 file.onchange = async () => {
   if (!file.files.length) return;
-  const previous = keys.map((k) => notebookStorage.getItem(k));
   try {
-    const { format, saved } = JSON.parse(await file.files[0].text());
-    const entries = Object.entries(saved).filter(([k]) => keys.includes(k));
-    if (format !== "speaking-notebook-all-in-one-v1" || !entries.length)
-      throw Error();
-    for (const [key, value] of entries) {
-      if (
-        key === "saved"
-          ? !Array.isArray(value)
-          : key === "last"
-            ? !lesson(value)
-            : !value || typeof value !== "object" || Array.isArray(value)
-      )
-        throw Error();
-    }
+    const entries = backupEntries(JSON.parse(await file.files[0].text()));
     if (!confirm("Replace matching progress and notes with this backup?"))
       return;
-    try {
-      for (const [key, value] of entries) save(key, value);
-    } catch (error) {
-      keys.forEach((k, i) =>
-        previous[i] === null
-          ? notebookStorage.removeItem(k)
-          : notebookStorage.setItem(k, previous[i]),
-      );
-      throw error;
-    }
+    stopReading?.();
+    restoreEntries(baseStorage, entries);
     location.reload();
   } catch {
     alert(

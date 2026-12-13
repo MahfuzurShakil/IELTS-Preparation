@@ -61,7 +61,7 @@
   }
   .main :is(p, li, td, textarea, .answer) {
     font-size: calc(1rem * var(--scale, 1)) !important;
-    line-height: 1.8 !important;
+    line-height: var(--leading, 1.8) !important;
   }
   .main {
     min-width: 0;
@@ -495,5 +495,83 @@
       font-size: 16px;
       max-width: 100%;
     }
+  }
+}
+@media screen {
+  html.sepia {
+    --paper: #f6efdf;
+    --white: #fffaef;
+    --ink: #392e23;
+    --muted: #695642;
+    --line: #d7cbb5;
+    --soft: #efe2cb;
+  }
+  .focused .layout {
+    display: block !important;
+    max-width: 850px;
+    margin: auto;
+  }
+  .focused :is(.sidebar, .mobile-bar, .intro-sections) {
+    display: none !important;
+  }
+  .focused .main {
+    width: auto !important;
+    margin: auto !important;
+    padding: clamp(14px, 3vw, 32px) !important;
+  }
+  .readingSteps {
+    display: flex;
+    gap: 12px;
+    justify-content: space-between;
+    margin: 24px 0;
+  }
+  .readingSteps[hidden] {
+    display: none;
+  }
+  .readingSteps button {
+    min-height: 44px;
+    background: var(--soft);
+    color: var(--green);
+    border-radius: 10px;
+    padding: 10px;
+  }
+  .readingSteps button:disabled {
+    opacity: 0.5;
+  }
+  :focus-visible {
+    outline: 3px solid currentColor;
+    outline-offset: 2px;
+  }
+  @media (max-width: 760px) {
+    .main * {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .main table {
+      display: block;
+      overflow: auto;
+      max-width: 100%;
+    }
+    .main button {
+      white-space: normal;
+      min-height: 42px;
+    }
+  }
+}
+@media screen {
+  .readingSteps.focusSteps {
+    display: none;
+  }
+  .focused .readingSteps.focusSteps:not([hidden]) {
+    display: flex;
+    margin: 0 0 12px;
+  }
+  .focused .main :is(p, li, td, textarea) {
+    max-width: 76ch;
+  }
+  .main .section-links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
   }
 }
