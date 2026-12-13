@@ -122,7 +122,7 @@ function select(index, query = "") {
     button.setAttribute("aria-pressed", i === tab),
   );
   $("input").placeholder =
-    page === "library"
+    page === "part1"
       ? ["Search topics...", "Search guides...", "Search practice..."][tab]
       : "Search...";
   $("input").value = query;
@@ -134,14 +134,37 @@ Array.from($("#tabs").children).forEach(
 $("input").oninput = render;
 function setupSections(doc, item) {
   const sidebar = doc.querySelector(".sidebar");
-  const buttons = Array.from(sidebar.querySelectorAll("nav button"));
+  const nav = sidebar.querySelector("nav");
+  const buttons = Array.from(nav.querySelectorAll("button"));
   const picker = doc.createElement("select");
   picker.className = "section-picker";
   picker.setAttribute("aria-label", "Lesson section");
-  buttons.forEach((button, i) =>
-    picker.add(new Option(button.firstChild.textContent, i)),
-  );
-  picker.onchange = () => buttons[picker.selectedIndex].click();
+  if (item.id === "intro") {
+    nav.className = "intro-sections";
+    doc.querySelector(".main").prepend(nav);
+    const topicNav = doc.createElement("nav");
+    topicNav.setAttribute("aria-label", "Speaking Part 1 topics");
+    sidebar.prepend(topicNav);
+    picker.setAttribute("aria-label", "Choose topic");
+    [roadmap, ...topics, ...groups[2]].forEach((entry, index) => {
+      const button = doc.createElement("button");
+      button.textContent = topics.includes(entry)
+        ? String(index).padStart(2, "0") + " · " + entry.title
+        : entry.title;
+      button.dataset.nav = entry.id;
+      if (entry === item) button.setAttribute("aria-current", "page");
+      button.onclick = () => (location.hash = entry.id);
+      topicNav.append(button);
+      picker.add(new Option(button.textContent, entry.id));
+    });
+    picker.value = item.id;
+    picker.onchange = () => (location.hash = picker.value);
+  } else {
+    buttons.forEach((button, i) =>
+      picker.add(new Option(button.firstChild.textContent, i)),
+    );
+    picker.onchange = () => buttons[picker.selectedIndex].click();
+  }
   const toggle = doc.createElement("button");
   toggle.className = "tool-toggle";
   toggle.textContent = "Tools";
@@ -158,12 +181,12 @@ function setupSections(doc, item) {
       (button) => button.getAttribute("aria-current") === "page",
     );
     if (index >= 0) {
-      picker.selectedIndex = index;
+      if (item.id !== "intro") picker.selectedIndex = index;
       save(key, index);
     }
   };
   const observer = new MutationObserver(sync);
-  observer.observe(sidebar.querySelector("nav"), {
+  observer.observe(nav, {
     subtree: true,
     attributes: true,
     attributeFilter: ["aria-current"],
@@ -193,7 +216,8 @@ function enhanceNavigation(doc, item) {
     arrow.innerHTML = icon(step === 1 ? "arrow-right" : "arrow-left");
     arrow.setAttribute(
       "aria-label",
-      (step === 1 ? "Next" : "Previous") + (workbook ? " topic" : " section"),
+      (step === 1 ? "Next" : "Previous") +
+        (workbook || item.id === "intro" ? " topic" : " section"),
     );
     arrow.onclick = () => buttons[picker.selectedIndex + step]?.click();
     return arrow;
@@ -247,7 +271,6 @@ function remember(id) {
   history.replaceState(null, "", "#" + id);
   document.title = lesson(id).title + " · FluentPath";
 }
-$("#back").onclick = () => (location.hash = page);
 let returnPosition = 0;
 history.scrollRestoration = "manual";
 function route() {
@@ -259,23 +282,31 @@ function route() {
   $("#reader").replaceChildren();
   frame = null;
   document.body.classList.toggle("reading", !!item);
-  $("#reader").hidden = $("#back").hidden = !item;
+  $("#reader").hidden = $("#course").hidden = !item;
   $("main").hidden = $("nav").hidden = !!item;
   preferences();
   document.title = (item?.title || "IELTS Practice") + " · FluentPath";
   if (item) {
-    page ??= "library";
-    $("#back").innerHTML =
-      icon("arrow-left") + page[0].toUpperCase() + page.slice(1);
+    page ??= "part1";
     openLesson(item);
     return;
   }
-  page = ["saved", "progress"].includes(id) ? id : "library";
+  page = ["saved", "progress", "part1"].includes(id) ? id : "library";
+  const home = page === "library";
+  const part = page === "part1";
   document
     .querySelectorAll("nav a")
-    .forEach((a) => a.classList.toggle("active", a.hash === "#" + page));
-  $(".hero").hidden = $("#tabs").hidden = page !== "library";
-  $("#summary").hidden = page === "library";
+    .forEach((a) =>
+      a.classList.toggle("active", a.hash === "#" + (part ? "library" : page)),
+    );
+  $(".hero").hidden = !(home || part);
+  $("#summary").hidden = home || part;
+  $("#parts").hidden = !home;
+  $(".bar").hidden = $("#cards").hidden = home;
+  $("#tabs").hidden = !part;
+  $(".hero h1").textContent = home ? "IELTS Speaking" : "Speaking Part 1";
+  $(".label span").textContent = home ? "STUDY LIBRARY" : "IELTS SPEAKING";
+  $(".hero p").hidden = home;
   if (page === "progress") {
     const done = catalog.reduce((sum, i) => sum + count(i), 0),
       total = catalog.reduce((sum, i) => sum + i.checks.length, 0);
@@ -283,9 +314,12 @@ function route() {
       `<h1>Your progress</h1><p>${done} of ${total} activities completed on this browser</p><progress value="${done}" max="${total}"></progress>`;
   } else $("#summary").innerHTML = "<h1>Saved</h1>";
   const last = lesson(read("last", ""));
-  $("#start").href = "#" + (last || topics[0]).id;
+  $("#start").href = last ? "#" + last.id : home ? "#part1" : "#intro";
   $("#start").innerHTML =
-    (last ? "Continue learning" : "Start learning") + icon("arrow-right");
+    (last ? "Continue learning" : home ? "Explore Part 1" : "Start learning") +
+    icon("arrow-right");
+  if (home) return;
+  if (part && !returning) tab = 0;
   select(tab, returning ? $("input").value : "");
   if (returning) window.scrollTo(0, returnPosition);
 }

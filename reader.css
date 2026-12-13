@@ -200,17 +200,89 @@
   .mobile-brand {
     display: none;
   }
-  .dark {
+  .intro-sections {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    max-width: 1050px;
+    margin: 0 auto 16px;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 10px;
+  }
+  .intro-sections small {
+    display: none;
+  }
+  .intro-sections button {
+    font-size: 14px;
+    font-weight: 600;
+    min-height: 40px;
+    padding: 7px 12px;
+    color: var(--muted);
+    background: transparent;
+    border: 0;
+  }
+  .intro-sections button:hover,
+  .intro-sections button[aria-current="page"] {
+    background: var(--soft);
+    color: var(--green);
+  }
+  .dark body {
+    background: #18191d;
+  }
+  .dark .main {
+    background: var(--paper);
     filter: invert(0.92) hue-rotate(180deg);
-    background: white;
   }
   .dark :is(.sidebar, .mobile-bar) {
-    filter: hue-rotate(180deg) invert(1);
+    background: #14151c !important;
+    color: #9da4b6;
+    scrollbar-color: #393b48 transparent;
+    box-shadow: none;
+  }
+  .dark .sidebar nav button,
+  .dark .sidebar nav svg,
+  .dark .sidebar nav button small,
+  .dark .mobile-progress {
+    color: #999fb2;
+  }
+  .dark .sidebar nav button:hover {
+    background: #1d1f29;
+  }
+  .dark .sidebar nav button[aria-current="page"] {
+    background: #272637 !important;
+    color: #d3cefc;
+  }
+  .dark
+    :is(
+      .sidebar .step,
+      .sidebar .tool-toggle,
+      .mobile-controls button,
+      .mobile-controls select,
+      .sidebar .section-picker
+    ) {
+    background: #20222e;
+    color: #b4b9cd;
+    color-scheme: dark;
+  }
+  .dark .main .hero {
+    background: #e8e5fc;
+    color: #181a28;
+  }
+  .dark .main .hero :is(.hero-sub, .eyebrow, h1 em) {
+    color: #514692;
+  }
+  .dark .main .hero .nav-go {
+    background: #d3cdf7;
+    color: #2e236a;
   }
   .dark .eyebrow {
     color: #714421;
   }
   @media (max-width: 850px) {
+    .intro-sections button {
+      font-size: 13px;
+      padding: 6px 8px;
+    }
     .sidebar:has(.section-picker) {
       display: grid;
       position: sticky;
