@@ -1,0 +1,142 @@
+@font-face {
+  font-family: DM;
+  src: url(assets/latin.woff2);
+  font-weight: 100 1000;
+}
+@font-face {
+  font-family: Bangla;
+  src: url(assets/bengali.woff2);
+  font-weight: 100 900;
+}
+@media screen {
+  html {
+    scroll-behavior: auto;
+  }
+  .sidebar nav button[aria-current="page"],
+  .mobile-controls button {
+    background: #6249cc !important;
+    box-shadow: none !important;
+  }
+  .topline {
+    display: none !important;
+  }
+  .main :is(h1, h2, h3) {
+    font-weight: 700;
+    letter-spacing: -0.035em;
+  }
+  .sidebar .section-picker,
+  .sidebar .tool-toggle {
+    display: none;
+  }
+  .main :is(.hero, .map-card, .card, button, textarea, .section-links a) {
+    border-radius: 10px;
+  }
+  .main .section-links a {
+    color: var(--green);
+    font-weight: 550;
+  }
+  .section-head {
+    scroll-margin-top: 100px;
+  }
+  :root {
+    --paper: #f8f9fd;
+    --ink: #20233e;
+    --muted: #616680;
+    --white: white;
+    --green: #5841c4;
+    --soft: #eeebff;
+    --line: #dedfeb;
+    --serif: DM, Bangla, sans-serif;
+  }
+  body,
+  button,
+  input,
+  textarea,
+  select,
+  body :is(h1, h2, h3, h4, p, li, td, th, small, strong, .brand) {
+    font-family: DM, Bangla, sans-serif !important;
+  }
+  body {
+    overflow-wrap: anywhere;
+  }
+  .main :is(p, li, td, textarea, .answer) {
+    font-size: calc(1rem * var(--scale, 1)) !important;
+    line-height: 1.8 !important;
+  }
+  .main {
+    min-width: 0;
+  }
+  .sidebar,
+  .mobile-bar {
+    background: #282348 !important;
+  }
+  .sidebar .brand,
+  .mobile-brand {
+    display: none;
+  }
+  .dark {
+    filter: invert(0.92) hue-rotate(180deg);
+    background: white;
+  }
+  .dark :is(.sidebar, .mobile-bar) {
+    filter: hue-rotate(180deg) invert(1);
+  }
+  .dark .eyebrow {
+    color: #714421;
+  }
+  @media (max-width: 850px) {
+    .sidebar:has(.section-picker) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 10px;
+    }
+    .sidebar .section-picker,
+    .sidebar .tool-toggle {
+      display: block;
+      padding: 9px;
+      border: 0;
+      border-radius: 7px;
+    }
+    .sidebar .section-picker {
+      width: 100%;
+      background: white;
+      color: #242044;
+    }
+    .sidebar .tool-toggle {
+      color: white;
+      background: #6249cc;
+    }
+    .sidebar:has(.section-picker) nav,
+    .sidebar:has([aria-expanded="false"]) :is(.bottom, .progress-block) {
+      display: none !important;
+    }
+    .sidebar :is(.bottom, .progress-block) {
+      grid-column: 1/-1;
+    }
+    .sidebar {
+      padding: 12px !important;
+    }
+    .sidebar nav {
+      flex-wrap: nowrap !important;
+      overflow-x: auto;
+    }
+    .sidebar nav button {
+      flex: none;
+      width: auto;
+      white-space: nowrap;
+    }
+    .main {
+      padding: 20px 16px 80px !important;
+    }
+    .main h1,
+    .main h2 {
+      font-size: clamp(26px, 7vw, 34px) !important;
+    }
+    input,
+    select,
+    textarea {
+      font-size: 16px;
+      max-width: 100%;
+    }
+  }
+}

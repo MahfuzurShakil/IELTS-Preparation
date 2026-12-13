@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>FluentPath · IELTS Practice</title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="catalog.js"></script>
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap top">
+        <a class="logo" href="#library"
+          ><span><i></i><i></i><i></i><i></i><i></i></span>FluentPath</a
+        >
+        <nav>
+          <a href="#library" data-icon="book-open">Library</a
+          ><a href="#saved" data-icon="bookmark">Saved</a
+          ><a href="#progress" data-icon="chart-no-axes-column">Progress</a>
+        </nav>
+        <button id="back" data-icon="arrow-left" hidden>Library</button>
+        <div class="tools">
+          <button id="settings" aria-label="Reading settings and backup">
+            Aa</button
+          ><button id="theme" aria-label="Toggle dark mode"></button>
+        </div>
+      </div>
+    </header>
+    <main class="wrap">
+      <section class="hero">
+        <div class="label" data-icon="mic">IELTS SPEAKING</div>
+        <h1>Speaking Part 1</h1>
+        <p>18 topics <b>·</b> 3 study guides <b>·</b> Mixed practice</p>
+        <a class="primary" id="start"></a
+        ><img src="assets/speaking.svg" alt="" />
+      </section>
+      <section id="summary" hidden></section>
+      <div class="bar">
+        <div id="tabs">
+          <button>Topics</button><button>Study guides</button
+          ><button>Mixed practice</button>
+        </div>
+        <label data-icon="search"
+          ><input
+            type="search"
+            placeholder="Search topics..."
+            aria-label="Search library"
+        /></label>
+      </div>
+      <div id="cards"></div>
+    </main>
+    <div id="reader" hidden></div>
+    <dialog>
+      <button id="close" data-icon="x" aria-label="Close"></button>
+      <h2>Reading settings</h2>
+      <p>Lesson text size</p>
+      <div id="sizes">
+        <button>Default</button><button>Large</button><button>Larger</button>
+      </div>
+      <h3>Progress backup</h3>
+      <p>
+        Notes, saved items and progress stay in this browser. Export a backup to
+        transfer them to another device.
+      </p>
+      <button id="backup" data-icon="download">Export</button>
+      <button id="restore" data-icon="upload">Import</button
+      ><input type="file" hidden accept=".json" />
+    </dialog>
+  </body>
+</html>

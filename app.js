@@ -1,0 +1,290 @@
+const $ = (selector) => document.querySelector(selector);
+const icon = (name) =>
+  `<svg aria-hidden="true"><use href="assets/icons.svg#${name}"/></svg>`;
+document
+  .querySelectorAll("[data-icon]")
+  .forEach((el) => el.insertAdjacentHTML("afterbegin", icon(el.dataset.icon)));
+const names =
+  "layers list-checks messages-square briefcase-business building-2 house headphones clock-3 users-round cooking-pot plane car laptop dumbbell shopping-bag cloud-sun gift graduation-cap baby camera target shuffle".split(
+    " ",
+  );
+const guides = catalog.slice(0, 3),
+  topics = catalog.slice(3, -1),
+  groups = [topics, guides, catalog.slice(-1)];
+const find = (id) => catalog.find((item) => item.id === id);
+let tab = 0,
+  page,
+  frame;
+try {
+  window.notebookStorage = window.localStorage;
+  localStorage.setItem("storage-test", "1");
+  localStorage.removeItem("storage-test");
+} catch {
+  const cache = new Map();
+  window.notebookStorage = {
+    getItem: (key) => cache.get(key),
+    setItem: (key, value) => cache.set(key, value),
+    removeItem: (key) => cache.delete(key),
+  };
+  alert("Storage unavailable. Export your progress before leaving this page.");
+}
+function read(key, fallback) {
+  try {
+    return JSON.parse(notebookStorage.getItem(key)) ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+function save(key, value) {
+  notebookStorage.setItem(key, JSON.stringify(value));
+}
+function preferences() {
+  const dark = read("dark", false);
+  document.body.classList.toggle("dark", dark);
+  $("#theme").innerHTML = icon(dark ? "sun" : "moon");
+  const size = read("size", 0);
+  Array.from($("#sizes").children).forEach((b, i) =>
+    b.setAttribute("aria-pressed", size === i),
+  );
+  const doc = frame?.contentDocument;
+  if (doc?.body) {
+    doc.documentElement.classList.toggle("dark", dark);
+    doc.documentElement.style.setProperty("--scale", [1, 1.13, 1.25][size]);
+  }
+}
+$("#theme").onclick = () => {
+  save("dark", !read("dark", false));
+  preferences();
+};
+$("#settings").onclick = () => $("dialog").showModal();
+$("#close").onclick = () => $("dialog").close();
+Array.from($("#sizes").children).forEach(
+  (b, i) =>
+    (b.onclick = () => {
+      save("size", i);
+      preferences();
+    }),
+);
+function count(item) {
+  const state = read(item.key, {});
+  const checks = state.checks ?? state;
+  return item.checks.filter((key) => checks[key]).length;
+}
+function render() {
+  const saved = read("saved", []);
+  let items = groups[tab];
+  if (page === "saved")
+    items = catalog.filter((item) => saved.includes(item.id));
+  if (page === "progress") items = catalog.filter((item) => count(item) > 0);
+  const query = $("input").value.trim().toLowerCase();
+  items = items.filter((item) => item.title.toLowerCase().includes(query));
+  $("#cards").replaceChildren();
+  for (const item of items) {
+    const index = catalog.indexOf(item),
+      done = count(item),
+      total = item.checks.length;
+    const number = String(topics.indexOf(item) + 1).padStart(2, "0");
+    const category = topics.includes(item)
+      ? "Topic " + number
+      : guides.includes(item)
+        ? "Guide 0" + (index + 1)
+        : "Practice";
+    const card = document.createElement("article");
+    card.innerHTML = `<a href="#${item.id}"><div class="category"><span class="tone${(index + 3) % 6}">${icon(names[index])}</span>${category}</div><h2>${item.title}</h2><div class="meter"><progress value="${done}" max="${total}"></progress>${done} / ${total}</div></a>
+<button aria-label="Bookmark ${item.title}" aria-pressed="${saved.includes(item.id)}">${icon("bookmark")}</button>`;
+    card.querySelector("button").onclick = () => {
+      save(
+        "saved",
+        saved.includes(item.id)
+          ? saved.filter((id) => id !== item.id)
+          : [...saved, item.id],
+      );
+      render();
+    };
+    $("#cards").append(card);
+  }
+  if (!items.length)
+    $("#cards").textContent = query
+      ? "No matches. Try another search."
+      : page === "saved"
+        ? "Tap the bookmark on a topic or guide to save it here."
+        : "Check off an activity in a lesson to see your progress here.";
+}
+function select(index) {
+  tab = index;
+  Array.from($("#tabs").children).forEach((button, i) =>
+    button.setAttribute("aria-pressed", i === tab),
+  );
+  $("input").placeholder =
+    page === "library"
+      ? ["Search topics...", "Search guides...", "Search practice..."][tab]
+      : "Search...";
+  $("input").value = "";
+  render();
+}
+Array.from($("#tabs").children).forEach(
+  (b, i) => (b.onclick = () => select(i)),
+);
+$("input").oninput = render;
+function setupSections(doc, item) {
+  const sidebar = doc.querySelector(".sidebar");
+  const buttons = Array.from(sidebar.querySelectorAll("nav button"));
+  const picker = doc.createElement("select");
+  picker.className = "section-picker";
+  picker.setAttribute("aria-label", "Lesson section");
+  buttons.forEach((button, i) =>
+    picker.add(new Option(button.firstChild.textContent, i)),
+  );
+  picker.onchange = () => buttons[picker.selectedIndex].click();
+  const toggle = doc.createElement("button");
+  toggle.className = "tool-toggle";
+  toggle.textContent = "Tools";
+  toggle.setAttribute("aria-expanded", "false");
+  toggle.onclick = () =>
+    toggle.setAttribute(
+      "aria-expanded",
+      toggle.getAttribute("aria-expanded") !== "true",
+    );
+  sidebar.prepend(picker, toggle);
+  const key = "section-" + item.id;
+  const sync = () => {
+    const index = buttons.findIndex(
+      (button) => button.getAttribute("aria-current") === "page",
+    );
+    if (index >= 0) {
+      picker.selectedIndex = index;
+      save(key, index);
+    }
+  };
+  const observer = new MutationObserver(sync);
+  observer.observe(sidebar.querySelector("nav"), {
+    subtree: true,
+    attributes: true,
+    attributeFilter: ["aria-current"],
+  });
+  buttons[read(key, 0)]?.click();
+  sync();
+}
+function openLesson(item) {
+  save("last", item.id);
+  frame = document.createElement("iframe");
+  frame.title = item.title;
+  frame.onload = () => {
+    preferences();
+    const doc = frame.contentDocument;
+    if (item.file === "workbook") {
+      frame.contentWindow.show(item.id);
+      doc.addEventListener("click", (event) => {
+        const id = event.target.closest("[data-nav]")?.dataset.nav;
+        if (find(id)) remember(id);
+      });
+      doc.querySelector("#mobile-topic").addEventListener("change", (event) => {
+        if (find(event.target.value)) remember(event.target.value);
+      });
+    } else setupSections(doc, item);
+    frame.contentWindow.scrollTo({ top: 0, behavior: "instant" });
+  };
+  frame.src = "lessons/" + item.file + ".html";
+  $("#reader").append(frame);
+}
+function remember(id) {
+  save("last", id);
+  history.replaceState(null, "", "#" + id);
+  document.title = find(id).title + " · FluentPath";
+}
+$("#back").onclick = () => (location.hash = page);
+function route() {
+  window.scrollTo(0, 0);
+  const id = location.hash.slice(1),
+    item = find(id);
+  $("#reader").replaceChildren();
+  frame = null;
+  document.body.classList.toggle("reading", !!item);
+  $("#reader").hidden = $("#back").hidden = !item;
+  $("main").hidden = $("nav").hidden = !!item;
+  preferences();
+  document.title = (item?.title || "IELTS Practice") + " · FluentPath";
+  if (item) {
+    page ??= "library";
+    $("#back").innerHTML =
+      icon("arrow-left") + page[0].toUpperCase() + page.slice(1);
+    openLesson(item);
+    return;
+  }
+  page = ["saved", "progress"].includes(id) ? id : "library";
+  document
+    .querySelectorAll("nav a")
+    .forEach((a) => a.classList.toggle("active", a.hash === "#" + page));
+  $(".hero").hidden = $("#tabs").hidden = page !== "library";
+  $("#summary").hidden = page === "library";
+  if (page === "progress") {
+    const done = catalog.reduce((sum, i) => sum + count(i), 0),
+      total = catalog.reduce((sum, i) => sum + i.checks.length, 0);
+    $("#summary").innerHTML =
+      `<h1>Your progress</h1><p>${done} of ${total} activities completed on this browser</p><progress value="${done}" max="${total}"></progress>`;
+  } else $("#summary").innerHTML = "<h1>Saved</h1>";
+  const last = find(read("last", ""));
+  $("#start").href = "#" + (last || topics[0]).id;
+  $("#start").innerHTML =
+    (last ? "Continue learning" : "Start learning") + icon("arrow-right");
+  select(tab);
+}
+window.onhashchange = route;
+route();
+const keys = [...new Set([...catalog.map((i) => i.key), "saved", "last"])];
+$("#backup").onclick = () => {
+  const saved = Object.fromEntries(
+    keys.filter((k) => read(k, null) !== null).map((k) => [k, read(k, null)]),
+  );
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(
+    new Blob(
+      [JSON.stringify({ format: "speaking-notebook-all-in-one-v1", saved })],
+      { type: "application/json" },
+    ),
+  );
+  a.download = "FluentPath.json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+};
+const file = $("[type=file]");
+$("#restore").onclick = () => file.click();
+file.onchange = async () => {
+  if (!file.files.length) return;
+  const previous = keys.map((k) => notebookStorage.getItem(k));
+  try {
+    const { format, saved } = JSON.parse(await file.files[0].text());
+    const entries = Object.entries(saved).filter(([k]) => keys.includes(k));
+    if (format !== "speaking-notebook-all-in-one-v1" || !entries.length)
+      throw Error();
+    for (const [key, value] of entries) {
+      if (
+        key === "saved"
+          ? !Array.isArray(value)
+          : key === "last"
+            ? !find(value)
+            : !value || typeof value !== "object" || Array.isArray(value)
+      )
+        throw Error();
+    }
+    if (!confirm("Replace matching progress and notes with this backup?"))
+      return;
+    try {
+      for (const [key, value] of entries) save(key, value);
+    } catch (error) {
+      keys.forEach((k, i) =>
+        previous[i] === null
+          ? notebookStorage.removeItem(k)
+          : notebookStorage.setItem(k, previous[i]),
+      );
+      throw error;
+    }
+    location.reload();
+  } catch {
+    alert(
+      "Could not restore this backup. Check the file and available storage.",
+    );
+  } finally {
+    file.value = "";
+  }
+};
